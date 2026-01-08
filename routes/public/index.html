@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Todo App</title>
+</head>
+<body>
+
+<h2>Todo List</h2>
+<input id="todo" placeholder="Enter todo">
+<button onclick="addTodo()">Add</button>
+
+<ul id="list"></ul>
+
+<script>
+async function loadTodos() {
+  const res = await fetch("/api/todos");
+  const todos = await res.json();
+  document.getElementById("list").innerHTML = todos.map(t =>
+    `<li id="todo-${t.id}">
+      <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleComplete(${t.id}, this.checked)">
+      <span class="title">${t.title}</span>
+      <input class="edit-input" style="display:none" value="${t.title}">
+      <button onclick="startEdit(${t.id})">Edit</button>
+      <button onclick="saveEdit(${t.id})" style="display:none">Save</button>
+      <button onclick="deleteTodo(${t.id})">❌</button>
+    </li>`
+  ).join("");
+}
+
+async function addTodo() {
+  const title = document.getElementById("todo").value;
+  await fetch("/api/todos", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title })
+  });
+  loadTodos();
+}
+
+async function deleteTodo(id) {
+  await fetch("/api/todos/" + id, { method: "DELETE" });
+  loadTodos();
+}
+
+function startEdit(id) {
+  const li = document.getElementById(`todo-${id}`);
+  li.querySelector('.title').style.display = 'none';
+  li.querySelector('.edit-input').style.display = '';
+  li.querySelector('button:nth-of-type(1)').style.display = 'none';
+  li.querySelector('button:nth-of-type(2)').style.display = '';
+}
+
+async function saveEdit(id) {
+  const li = document.getElementById(`todo-${id}`);
+  const title = li.querySelector('.edit-input').value;
+  const completed = li.querySelector('input[type=checkbox]').checked;
+  await fetch('/api/todos/' + id, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, completed })
+  });
+  loadTodos();
+}
+
+async function toggleComplete(id, completed) {
+  const res = await fetch('/api/todos');
+  const todos = await res.json();
+  const todo = todos.find(t => t.id === id);
+  await fetch('/api/todos/' + id, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: todo.title, completed })
+  });
+  loadTodos();
+}
+
+loadTodos();
+</script>
+
+</body>
+</html>
